@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API REST — Laboratorio 2</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f1117;
+      --surface:   #1a1d27;
+      --border:    #2e3347;
+      --accent:    #4f8ef7;
+      --accent2:   #7c6af7;
+      --green:     #3ecf8e;
+      --yellow:    #f7c94f;
+      --red:       #f76f6f;
+      --text:      #e4e7f0;
+      --muted:     #6b7280;
+      --radius:    10px;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a1d27 0%, #151824 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 2rem;
+      text-align: center;
+    }
+    header .badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      padding: .25rem .75rem;
+      border-radius: 99px;
+      margin-bottom: .75rem;
+    }
+    header h1 { font-size: 1.9rem; font-weight: 800; letter-spacing: -.02em; }
+    header h1 span { color: var(--accent); }
+    header p  { color: var(--muted); font-size: .9rem; margin-top: .4rem; }
+
+    /* ── Layout ── */
+    .container { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    /* ── Info cards ── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.3rem;
+    }
+    .card .label { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: .3rem; }
+    .card .value { font-size: 1rem; font-weight: 600; }
+
+    /* ── Section title ── */
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .section-title::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── Endpoint rows ── */
+    .endpoints { display: flex; flex-direction: column; gap: .75rem; margin-bottom: 2.5rem; }
+    .endpoint {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: border-color .2s;
+    }
+    .endpoint:hover { border-color: var(--accent); }
+
+    .ep-header {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      padding: .85rem 1.2rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .method {
+      font-size: .72rem;
+      font-weight: 800;
+      letter-spacing: .06em;
+      padding: .2rem .6rem;
+      border-radius: 5px;
+      min-width: 46px;
+      text-align: center;
+    }
+    .get  { background: #1a3a2a; color: var(--green); }
+
+    .ep-path   { font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: .88rem; color: var(--accent); }
+    .ep-desc   { font-size: .82rem; color: var(--muted); margin-left: auto; }
+    .ep-arrow  { color: var(--muted); font-size: .8rem; transition: transform .2s; }
+    .endpoint.open .ep-arrow { transform: rotate(90deg); }
+
+    .ep-body   { display: none; border-top: 1px solid var(--border); padding: 1rem 1.2rem; }
+    .endpoint.open .ep-body { display: block; }
+
+    .try-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: .45rem 1rem;
+      font-size: .82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .2s;
+      margin-bottom: .85rem;
+    }
+    .try-btn:hover { opacity: .85; }
+    .try-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* param input */
+    .param-row { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+    .param-row label { font-size: .8rem; color: var(--muted); min-width: 80px; }
+    .param-row input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: .85rem;
+      padding: .35rem .6rem;
+      width: 120px;
+    }
+
+    pre {
+      background: #0a0c12;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 1rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: .8rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: #a8d8a8;
+      min-height: 2.5rem;
+    }
+    .status-ok   { color: var(--green); }
+    .status-err  { color: var(--red);   }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: .8rem;
+      padding: 2rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">LABORATORIO 2 — TERCER CORTE 2026</div>
+  <h1>API REST <span>Flask</span></h1>
+  <p>Universidad Católica de Colombia · Arquitectura de Software · Desplegada en AWS EC2</p>
+</header>
+
+<div class="container">
+
+  <!-- Info cards -->
+  <div class="cards">
+    <div class="card">
+      <div class="label">Estudiante</div>
+      <div class="value">Juan S. Gonzalez C.</div>
+    </div>
+    <div class="card">
+      <div class="label">Código</div>
+      <div class="value">67001040</div>
+    </div>
+    <div class="card">
+      <div class="label">Framework</div>
+      <div class="value">Flask · Python 3</div>
+    </div>
+    <div class="card">
+      <div class="label">Puerto</div>
+      <div class="value">5000</div>
+    </div>
+  </div>
+
+  <!-- Endpoints -->
+  <div class="section-title">Endpoints disponibles</div>
+  <div class="endpoints">
+
+    <!-- /api/estudiante -->
+    <div class="endpoint" id="ep-estudiante">
+      <div class="ep-header" onclick="toggle('ep-estudiante')">
+        <span class="method get">GET</span>
+        <span class="ep-path">/api/estudiante</span>
+        <span class="ep-desc">Información del estudiante</span>
+        <span class="ep-arrow">▶</span>
+      </div>
+      <div class="ep-body">
+        <button class="try-btn" onclick="call('/api/estudiante', 'res-estudiante', this)">▶ Ejecutar</button>
+        <pre id="res-estudiante">— presiona Ejecutar —</pre>
+      </div>
+    </div>
+
+    <!-- /api/cursos -->
+    <div class="endpoint" id="ep-cursos">
+      <div class="ep-header" onclick="toggle('ep-cursos')">
+        <span class="method get">GET</span>
+        <span class="ep-path">/api/cursos</span>
+        <span class="ep-desc">Lista de cursos</span>
+        <span class="ep-arrow">▶</span>
+      </div>
+      <div class="ep-body">
+        <button class="try-btn" onclick="call('/api/cursos', 'res-cursos', this)">▶ Ejecutar</button>
+        <pre id="res-cursos">— presiona Ejecutar —</pre>
+      </div>
+    </div>
+
+    <!-- /api/cursos/:id -->
+    <div class="endpoint" id="ep-curso-id">
+      <div class="ep-header" onclick="toggle('ep-curso-id')">
+        <span class="method get">GET</span>
+        <span class="ep-path">/api/cursos/{id}</span>
+        <span class="ep-desc">Curso por ID</span>
+        <span class="ep-arrow">▶</span>
+      </div>
+      <div class="ep-body">
+        <div class="param-row">
+          <label>id (1–4)</label>
+          <input type="number" id="param-curso-id" value="1" min="1" max="4" />
+        </div>
+        <button class="try-btn" onclick="callParam('/api/cursos/', 'param-curso-id', 'res-curso-id', this)">▶ Ejecutar</button>
+        <pre id="res-curso-id">— presiona Ejecutar —</pre>
+      </div>
+    </div>
+
+    <!-- /api/notas -->
+    <div class="endpoint" id="ep-notas">
+      <div class="ep-header" onclick="toggle('ep-notas')">
+        <span class="method get">GET</span>
+        <span class="ep-path">/api/notas</span>
+        <span class="ep-desc">Notas (acepta ?curso_id=N)</span>
+        <span class="ep-arrow">▶</span>
+      </div>
+      <div class="ep-body">
+        <div class="param-row">
+          <label>curso_id</label>
+          <input type="number" id="param-notas-id" placeholder="opcional" min="1" max="4" />
+        </div>
+        <button class="try-btn" onclick="callNotas(this)">▶ Ejecutar</button>
+        <pre id="res-notas">— presiona Ejecutar —</pre>
+      </div>
+    </div>
+
+    <!-- /api/servidor -->
+    <div class="endpoint" id="ep-servidor">
+      <div class="ep-header" onclick="toggle('ep-servidor')">
+        <span class="method get">GET</span>
+        <span class="ep-path">/api/servidor</span>
+        <span class="ep-desc">Info del servidor AWS</span>
+        <span class="ep-arrow">▶</span>
+      </div>
+      <div class="ep-body">
+        <button class="try-btn" onclick="call('/api/servidor', 'res-servidor', this)">▶ Ejecutar</button>
+        <pre id="res-servidor">— presiona Ejecutar —</pre>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  Juan Sebastian Gonzalez Castellanos · 67001040 · Arquitectura de Software · 2026
+</footer>
+
+<script>
+  function toggle(id) {
+    document.getElementById(id).classList.toggle('open');
+  }
+
+  async function call(url, outputId, btn) {
+    btn.disabled = true;
+    const pre = document.getElementById(outputId);
+    try {
+      const res  = await fetch(url);
+      const data = await res.json();
+      pre.textContent = JSON.stringify(data, null, 2);
+      pre.className = res.ok ? 'status-ok' : 'status-err';
+    } catch (e) {
+      pre.textContent = 'Error: ' + e.message;
+      pre.className = 'status-err';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function callParam(base, paramId, outputId, btn) {
+    const val = document.getElementById(paramId).value;
+    await call(base + val, outputId, btn);
+  }
+
+  async function callNotas(btn) {
+    const val = document.getElementById('param-notas-id').value;
+    const url = val ? `/api/notas?curso_id=${val}` : '/api/notas';
+    await call(url, 'res-notas', btn);
+  }
+</script>
+</body>
+</html>
